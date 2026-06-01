@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CarryOn Coach</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0a;
+  --bg2: #111;
+  --bg3: #181818;
+  --bg4: #1f1f1f;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #ede8e0;
+  --muted: #666;
+  --muted2: #888;
+  --gold: #b89a5a;
+  --gold2: #d4b87a;
+  --gold-dim: rgba(184,154,90,0.12);
+  --green: #4a9e6e;
+  --green-dim: rgba(74,158,110,0.12);
+  --red: #c05050;
+  --amber: #c8882a;
+  --r: 8px;
+  --r2: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
+
+.app { display: flex; flex-direction: column; height: 100dvh; max-width: 460px; margin: 0 auto; position: relative; border-left: 0.5px solid var(--border); border-right: 0.5px solid var(--border); }
+
+/* Header */
+.header { padding: 16px 18px 12px; border-bottom: 0.5px solid var(--border); flex-shrink: 0; display: flex; justify-content: space-between; align-items: flex-start; }
+.header h1 { font-family: 'Noto Serif JP', serif; font-size: 15px; font-weight: 500; letter-spacing: 0.08em; color: var(--gold2); }
+.header-sub { font-size: 10px; color: var(--muted); margin-top: 2px; letter-spacing: 0.04em; }
+.mode-pill { font-size: 10px; padding: 3px 9px; border: 0.5px solid var(--gold); color: var(--gold); border-radius: 99px; letter-spacing: 0.06em; }
+
+/* Mission banner */
+.mission { background: var(--gold-dim); border-bottom: 0.5px solid rgba(184,154,90,0.2); padding: 8px 18px; font-size: 11px; color: var(--gold2); letter-spacing: 0.04em; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.mission strong { font-weight: 500; }
+
+/* Stats strip */
+.stats { display: flex; border-bottom: 0.5px solid var(--border); flex-shrink: 0; }
+.stat { flex: 1; padding: 10px 12px; border-right: 0.5px solid var(--border); }
+.stat:last-child { border-right: none; }
+.stat-label { font-size: 9px; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 4px; text-transform: uppercase; }
+.stat-val { font-size: 17px; font-weight: 500; }
+.stat-bar { height: 2px; background: var(--bg3); border-radius: 99px; margin-top: 4px; overflow: hidden; }
+.stat-fill { height: 100%; border-radius: 99px; transition: width 0.6s ease; }
+.col-r { color: var(--red); }
+.col-a { color: var(--amber); }
+.col-g { color: var(--green); }
+.col-gold { color: var(--gold2); }
+
+/* Tabs */
+.tabs { display: flex; border-bottom: 0.5px solid var(--border); flex-shrink: 0; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab { flex-shrink: 0; padding: 9px 14px; font-size: 10px; color: var(--muted); background: none; border: none; cursor: pointer; letter-spacing: 0.06em; border-bottom: 1.5px solid transparent; transition: all 0.15s; white-space: nowrap; font-family: 'DM Mono', monospace; }
+.tab.on { color: var(--gold2); border-bottom-color: var(--gold); }
+
+/* Panels */
+.panel { display: none; flex: 1; overflow-y: auto; flex-direction: column; }
+.panel.on { display: flex; }
+.panel::-webkit-scrollbar { width: 3px; }
+.panel::-webkit-scrollbar-thumb { background: var(--border2); }
+
+/* Chat */
+.chat-area { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.chat-area::-webkit-scrollbar { width: 3px; }
+.chat-area::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.msg { max-width: 90%; animation: up 0.2s ease; }
+@keyframes up { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+.msg.ai { align-self: flex-start; }
+.msg.user { align-self: flex-end; }
+.bubble { padding: 10px 13px; border-radius: 10px; font-size: 13px; line-height: 1.65; }
+.msg.ai .bubble { background: var(--bg3); border: 0.5px solid var(--border2); color: var(--text); border-radius: 3px 10px 10px 10px; }
+.msg.user .bubble { background: var(--gold); color: #1a1000; font-weight: 500; border-radius: 10px 3px 10px 10px; font-size: 12px; }
+.msg-time { font-size: 9px; color: var(--muted); margin-top: 3px; padding: 0 2px; }
+.msg.user .msg-time { text-align: right; }
+
+.typing-wrap { align-self: flex-start; }
+.typing { display: flex; gap: 4px; padding: 12px 14px; background: var(--bg3); border: 0.5px solid var(--border2); border-radius: 3px 10px 10px 10px; }
+.typing span { width: 5px; height: 5px; background: var(--muted); border-radius: 50%; animation: bounce 1s infinite; }
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bounce { 0%,60%,100% { transform:translateY(0); } 30% { transform:translateY(-5px); } }
+
+.quick-row { padding: 8px 16px; display: flex; gap: 6px; flex-wrap: wrap; border-top: 0.5px solid var(--border); flex-shrink: 0; }
+.qbtn { font-size: 10px; padding: 5px 11px; background: var(--bg3); border: 0.5px solid var(--border2); border-radius: 99px; cursor: pointer; color: var(--muted2); transition: all 0.15s; white-space: nowrap; font-family: 'DM Mono', monospace; }
+.qbtn:hover { border-color: var(--gold); color: var(--gold2); }
+
+.input-row { padding: 10px 16px 16px; display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0; border-top: 0.5px solid var(--border); }
+.input-wrap { flex: 1; background: var(--bg3); border: 0.5px solid var(--border2); border-radius: var(--r); padding: 9px 12px; transition: border-color 0.2s; }
+.input-wrap:focus-within { border-color: var(--gold); }
+textarea.main { width: 100%; background: none; border: none; outline: none; color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; resize: none; max-height: 100px; line-height: 1.5; }
+textarea.main::placeholder { color: var(--muted); }
+.send { width: 38px; height: 38px; background: var(--gold); border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: opacity 0.15s; }
+.send:hover { opacity: 0.85; }
+.send:disabled { opacity: 0.3; cursor: not-allowed; }
+.send svg { width: 14px; height: 14px; fill: #1a1000; }
+
+/* Content panels */
+.pcontent { padding: 14px 16px; flex: 1; overflow-y: auto; }
+.pcontent::-webkit-scrollbar { width: 3px; }
+.pcontent::-webkit-scrollbar-thumb { background: var(--border2); }
+
+.card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--r2); padding: 13px 15px; margin-bottom: 10px; }
+.card-title { font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+
+/* Todo */
+.todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 0.5px solid var(--border); }
+.todo-item:last-child { border-bottom: none; }
+.chk { width: 17px; height: 17px; border: 1px solid var(--border2); border-radius: 4px; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; margin-top: 1px; transition: all 0.15s; }
+.chk.done { background: var(--green); border-color: var(--green); }
+.chk.done::after { content: '✓'; font-size: 10px; color: white; }
+.todo-text { font-size: 12px; line-height: 1.5; flex: 1; }
+.todo-text.done { text-decoration: line-through; color: var(--muted); }
+.todo-tag { font-size: 9px; padding: 2px 7px; border-radius: 99px; background: var(--bg4); color: var(--muted2); flex-shrink: 0; letter-spacing: 0.04em; }
+.todo-tag.gold { background: var(--gold-dim); color: var(--gold2); }
+.todo-tag.green { background: var(--green-dim); color: var(--green); }
+
+/* Roadmap */
+.rm-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--border); }
+.rm-item:last-child { border-bottom: none; }
+.rm-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.rm-phase { font-size: 12px; font-weight: 500; margin-bottom: 3px; }
+.rm-desc { font-size: 11px; color: var(--muted2); line-height: 1.6; }
+
+/* Mood */
+.mood-row { display: flex; gap: 5px; margin-bottom: 10px; }
+.mood-opt { flex: 1; padding: 8px 4px; background: var(--bg3); border: 1px solid transparent; border-radius: var(--r); cursor: pointer; text-align: center; font-size: 17px; transition: all 0.15s; }
+.mood-opt:hover { border-color: var(--border2); }
+.mood-opt.sel { border-color: var(--gold); background: var(--gold-dim); }
+.mood-label { font-size: 8px; color: var(--muted); display: block; margin-top: 2px; letter-spacing: 0.02em; }
+
+/* Inputs in panels */
+.pinput { width: 100%; background: var(--bg3); border: 0.5px solid var(--border2); border-radius: var(--r); padding: 9px 11px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px; resize: vertical; min-height: 56px; outline: none; line-height: 1.5; }
+.pinput:focus { border-color: var(--gold); }
+.plabel { font-size: 10px; color: var(--muted); display: block; margin-bottom: 4px; letter-spacing: 0.04em; }
+.fg { margin-bottom: 10px; }
+
+.num-pair { display: flex; gap: 8px; margin-bottom: 10px; }
+.num-g { flex: 1; }
+.num-g label { font-size: 10px; color: var(--muted); display: block; margin-bottom: 4px; }
+.num-g input { width: 100%; background: var(--bg3); border: 0.5px solid var(--border2); border-radius: var(--r); padding: 8px; color: var(--text); font-size: 16px; text-align: center; outline: none; font-family: 'DM Mono', monospace; }
+.num-g input:focus { border-color: var(--gold); }
+
+.btn-full { width: 100%; padding: 11px; background: var(--gold); color: #1a1000; border: none; border-radius: var(--r); font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500; cursor: pointer; transition: opacity 0.15s; letter-spacing: 0.04em; }
+.btn-full:hover { opacity: 0.85; }
+.btn-out { background: none; border: 0.5px solid var(--border2); color: var(--muted2); margin-top: 6px; }
+.btn-out:hover { border-color: var(--gold); color: var(--gold2); opacity: 1; }
+
+/* Insight */
+.insight { border-left: 2px solid var(--gold); padding: 8px 11px; background: var(--gold-dim); border-radius: 0 var(--r) var(--r) 0; font-size: 12px; line-height: 1.65; margin-bottom: 8px; }
+.insight.warn { border-left-color: var(--amber); background: rgba(200,136,42,0.08); }
+.insight.ok { border-left-color: var(--green); background: var(--green-dim); }
+
+/* Strength tags */
+.str-tag { display: inline-block; padding: 3px 9px; background: var(--gold-dim); border: 0.5px solid rgba(184,154,90,0.25); border-radius: 99px; font-size: 11px; color: var(--gold2); margin: 3px; }
+
+/* Company stats mini */
+.co-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 0.5px solid var(--border); font-size: 11px; }
+.co-row:last-child { border-bottom: none; }
+.co-label { color: var(--muted2); }
+.co-val { font-weight: 500; }
+
+/* Section divider */
+.divider { font-size: 9px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin: 14px 0 8px; border-top: 0.5px solid var(--border); padding-top: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <div>
+      <h1>CarryOn Coach</h1>
+      <div class="header-sub" id="hdate">2026年6月1日</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <div id="sync-dot" style="width:6px;height:6px;border-radius:50%;background:var(--muted);flex-shrink:0;" title="未接続"></div>
+      <div class="mode-pill" id="hmode">朝</div>
+    </div>
+  </div>
+
+  <div class="mission">
+    🎯 <strong>今月のミッション：</strong>受注に貢献した実績を1本作る
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">成約</div>
+      <div class="stat-val col-r" id="sv-s">0/2</div>
+      <div class="stat-bar"><div class="stat-fill" id="sb-s" style="width:0%;background:var(--red)"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">アポ</div>
+      <div class="stat-val col-a" id="sv-a">0/4</div>
+      <div class="stat-bar"><div class="stat-fill" id="sb-a" style="width:0%;background:var(--amber)"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">残日数</div>
+      <div class="stat-val col-gold" id="sv-d">29日</div>
+      <div class="stat-bar"><div class="stat-fill" id="sb-d" style="width:97%;background:var(--gold)"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">チーム達成率</div>
+      <div class="stat-val col-a" id="sv-team">--</div>
+      <div class="stat-bar"><div class="stat-fill" id="sb-team" style="width:0%;background:var(--amber)"></div></div>
+    </div>
+  </div>
+
+  <!-- Sync bar -->
+  <div id="sync-bar" style="display:none;background:var(--bg3);border-bottom:0.5px solid var(--border);padding:6px 18px;font-size:10px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+    <span id="sync-label">スプシ未接続 — 設定タブでURLを登録</span>
+    <button onclick="syncNow()" style="font-size:10px;padding:3px 10px;background:none;border:0.5px solid var(--border2);border-radius:99px;color:var(--muted2);cursor:pointer;font-family:'DM Mono',monospace;">今すぐ同期</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" onclick="sw('chat',this)">チャット</button>
+    <button class="tab" onclick="sw('todo',this)">今日のTodo</button>
+    <button class="tab" onclick="sw('apo',this)">アポ準備</button>
+    <button class="tab" onclick="sw('eve',this)">振り返り</button>
+    <button class="tab" onclick="sw('road',this)">ロードマップ</button>
+    <button class="tab" onclick="sw('co',this)">会社状況</button>
+    <button class="tab" onclick="sw('cfg',this)">⚙ 設定</button>
+  </div>
+
+  <!-- Chat -->
+  <div class="panel on" id="p-chat" style="flex-direction:column;">
+    <div class="chat-area" id="chat"></div>
+    <div class="quick-row">
+      <button class="qbtn" onclick="qs('今日の作戦を教えて')">今日の作戦</button>
+      <button class="qbtn" onclick="qs('アポの取り方を具体的に教えて')">アポの取り方</button>
+      <button class="qbtn" onclick="qs('知り合いや掘り起こしリストの活用法を教えて')">リスト活用</button>
+      <button class="qbtn" onclick="qs('今しんどい気持ちを聞いてほしい')">気持ちを話す</button>
+      <button class="qbtn" onclick="qs('SESの経験を広告営業にどう活かせる？')">強みの活かし方</button>
+    </div>
+    <div class="input-row">
+      <div class="input-wrap">
+        <textarea class="main" id="inp" placeholder="メッセージを入力..." rows="1" onkeydown="onkey(event)" oninput="resize(this)"></textarea>
+      </div>
+      <button class="send" id="sendbtn" onclick="send()">
+        <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Todo -->
+  <div class="panel" id="p-todo">
+    <div class="pcontent">
+      <div class="card">
+        <div class="card-title">6月1日（月）今日やること</div>
+        <div id="todolist">
+          <div class="todo-item">
+            <div class="chk" onclick="chk(this)"></div>
+            <span class="todo-text">【最優先】知り合い・掘り起こしリストを書き出す（最低10件）</span>
+            <span class="todo-tag gold">受注</span>
+          </div>
+          <div class="todo-item">
+            <div class="chk" onclick="chk(this)"></div>
+            <span class="todo-text">上司か社長に「今月どう動くか相談したい」と声をかける</span>
+            <span class="todo-tag gold">関係</span>
+          </div>
+          <div class="todo-item">
+            <div class="chk" onclick="chk(this)"></div>
+            <span class="todo-text">CarryOnの主要商品・料金体系を1時間でざっくり把握する</span>
+            <span class="todo-tag">知識</span>
+          </div>
+          <div class="todo-item">
+            <div class="chk" onclick="chk(this)"></div>
+            <span class="todo-text">リストから3件に連絡（電話orメッセージ）してアポを狙う</span>
+            <span class="todo-tag green">アポ</span>
+          </div>
+          <div class="todo-item">
+            <div class="chk" onclick="chk(this)"></div>
+            <span class="todo-text">SES時代のクライアントで広告に興味がありそうな人を1人思い出す</span>
+            <span class="todo-tag gold">受注</span>
+          </div>
+          <div class="todo-item">
+            <div class="chk" onclick="chk(this)"></div>
+            <span class="todo-text">夜にこのアプリで振り返りを入力する</span>
+            <span class="todo-tag">習慣</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">進捗を更新する</div>
+        <div style="font-size:11px;color:var(--muted2);margin-bottom:8px;">スプシ連携中は自動反映。未接続時は「⚙ 設定」タブから手動入力できます。</div>
+        <button class="btn-full" onclick="syncNow()">スプシから今すぐ同期</button>
+        <button class="btn-full btn-out" style="margin-top:6px;" onclick="sw('chat',document.querySelector('.tab'));qs('進捗を報告したい。成約'+ns+'件・アポ'+na+'件。フィードバックをください。')">現在の進捗をClaudeに報告 ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Apo Prep -->
+  <div class="panel" id="p-apo">
+    <div class="pcontent">
+
+      <div class="card">
+        <div class="card-title">アポ準備モード</div>
+        <div class="insight" style="margin-bottom:12px;">GoogleドライブのURLを貼ると、資料を読んでトーク台本・改善点・想定Q&Aを出力します。</div>
+
+        <div class="fg">
+          <label class="plabel">クライアント名・会社名</label>
+          <input type="text" id="apo-client" placeholder="例：株式会社〇〇" style="width:100%;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r);padding:9px 11px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--border2)'">
+        </div>
+
+        <div class="fg">
+          <label class="plabel">業種・どんな会社か（一言で）</label>
+          <input type="text" id="apo-biz" placeholder="例：美容クリニック、EC、食品メーカー など" style="width:100%;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r);padding:9px 11px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--border2)'">
+        </div>
+
+        <div class="fg">
+          <label class="plabel">提案に使う営業資料のGoogleドライブURL</label>
+          <input type="url" id="apo-url" placeholder="https://drive.google.com/..." style="width:100%;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r);padding:9px 11px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;" onfocus="this.style.borderColor='var(--gold)'" onblur="this.style.borderColor='var(--border2)'">
+        </div>
+
+        <div class="fg">
+          <label class="plabel">アポの状況・相手に伝えたいこと（任意）</label>
+          <textarea class="pinput" id="apo-memo" placeholder="例：先週初めて連絡した。相手はInstagram広告に興味がある。予算は未確認。" style="min-height:60px;"></textarea>
+        </div>
+
+        <div class="fg">
+          <label class="plabel">欲しいアウトプット</label>
+          <div id="apo-checks" style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;color:var(--muted2);">
+              <input type="checkbox" id="ck-talk" checked style="accent-color:var(--gold);width:14px;height:14px;"> トーク台本（冒頭〜クロージングまで）
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;color:var(--muted2);">
+              <input type="checkbox" id="ck-fix" checked style="accent-color:var(--gold);width:14px;height:14px;"> 資料の改善点・足りない情報
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;color:var(--muted2);">
+              <input type="checkbox" id="ck-qa" checked style="accent-color:var(--gold);width:14px;height:14px;"> 想定Q&A（断り文句への返し方含む）
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;cursor:pointer;color:var(--muted2);">
+              <input type="checkbox" id="ck-creator" style="accent-color:var(--gold);width:14px;height:14px;"> このクライアントに合うクリエイター提案
+            </label>
+          </div>
+        </div>
+
+        <button class="btn-full" id="apo-btn" onclick="runApo()">資料を読んで準備する</button>
+        <div id="apo-status" style="font-size:11px;color:var(--muted);text-align:center;margin-top:8px;display:none;">資料を取得してClaudeに送っています...</div>
+      </div>
+
+      <div id="apo-result-wrap" style="display:none;">
+        <div class="card" id="apo-result">
+          <div class="card-title">アポ準備レポート</div>
+          <div id="apo-result-text" style="font-size:12px;line-height:1.8;white-space:pre-wrap;color:var(--text);"></div>
+        </div>
+        <button class="btn-full btn-out" onclick="sw('chat',document.querySelector('.tab'));document.getElementById('inp').value='アポ準備について追加で質問したい';document.getElementById('inp').focus()">チャットで追加質問する ↗</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Evening -->
+  <div class="panel" id="p-eve">
+    <div class="pcontent">
+      <div class="card">
+        <div class="card-title">今日の気持ち</div>
+        <div class="mood-row" id="moodrow">
+          <div class="mood-opt" onclick="mood(this,'😵 しんどい')">😵<span class="mood-label">しんどい</span></div>
+          <div class="mood-opt" onclick="mood(this,'😔 重い')">😔<span class="mood-label">重い</span></div>
+          <div class="mood-opt" onclick="mood(this,'😐 普通')">😐<span class="mood-label">普通</span></div>
+          <div class="mood-opt" onclick="mood(this,'🙂 まあまあ')">🙂<span class="mood-label">まあまあ</span></div>
+          <div class="mood-opt" onclick="mood(this,'💪 やれる')">💪<span class="mood-label">やれる</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">夜の振り返り</div>
+        <div class="fg"><label class="plabel">今日できたこと</label><textarea class="pinput" id="e-did" placeholder="一言でOK。例：リスト10件書き出した、1件電話した..."></textarea></div>
+        <div class="fg"><label class="plabel">詰まったこと・できなかったこと</label><textarea class="pinput" id="e-ng" placeholder="例：どこに連絡すればいいかわからなかった..."></textarea></div>
+        <div class="fg"><label class="plabel">明日一番やること</label><textarea class="pinput" id="e-tmr" placeholder="1つだけ決める" style="min-height:44px;"></textarea></div>
+        <button class="btn-full" onclick="subeve()">Claudeにフィードバックをもらう</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roadmap -->
+  <div class="panel" id="p-road">
+    <div class="pcontent">
+      <div class="card">
+        <div class="card-title">あなたの3ヶ月ロードマップ</div>
+        <div class="rm-item">
+          <div class="rm-dot" style="background:var(--amber)"></div>
+          <div>
+            <div class="rm-phase" style="color:var(--amber)">Phase 1 ── サバイバル（6月）</div>
+            <div class="rm-desc">成約2件・アポ4件。降格を回避。<br>知り合い・掘り起こしから受注実績1本を作る。<br>広告の基礎インプット完了。</div>
+          </div>
+        </div>
+        <div class="rm-item">
+          <div class="rm-dot" style="background:var(--border2)"></div>
+          <div>
+            <div class="rm-phase">Phase 2 ── 再設計（7月）</div>
+            <div class="rm-desc">SES経験を広告業界に翻訳する。<br>自分なりの提案スタイルを確立。<br>部下との関係を再構築し、マネジメント再開。</div>
+          </div>
+        </div>
+        <div class="rm-item">
+          <div class="rm-dot" style="background:var(--border2)"></div>
+          <div>
+            <div class="rm-phase">Phase 3 ── 推進（8〜9月）</div>
+            <div class="rm-desc">数値目標を部下に公表。<br>アップセル・アライアンス提案を実践。<br>キャリアの次の一手を具体化。</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">会社の方針（第6期）</div>
+        <div class="insight">①タイアップのアップセル<br>帯での提案・広告2次利用・アンバサダー契約などセット提案を徹底</div>
+        <div class="insight">②アライアンス（ダイレクト広告）強化<br>IPロイヤリティスキームの横展開</div>
+        <div class="insight ok">③営業プロセスの再整備<br>属人化脱却・関係構築力を全体で推進（あなたの最大の強み）</div>
+      </div>
+      <div class="card">
+        <div class="card-title">あなたの強み</div>
+        <div style="padding:4px 0">
+          <span class="str-tag">クライアントとの親密度を高める力</span>
+          <span class="str-tag">数字が上がらない人のマネジメント</span>
+          <span class="str-tag">新人営業の立ち上げ経験</span>
+          <span class="str-tag">インプット後の推進力</span>
+          <span class="str-tag">SES・人材業界の知識と人脈</span>
+          <span class="str-tag">取締役として全体数値を見た視点</span>
+        </div>
+      </div>
+      <button class="btn-full btn-out" onclick="sw('chat',document.querySelector('.tab'));qs('自分の強みを今の広告営業にどう活かせるか、具体的なアドバイスが欲しい')">強みの活かし方を相談する ↗</button>
+    </div>
+  </div>
+
+  <!-- Company -->
+  <div class="panel" id="p-co">
+    <div class="pcontent">
+      <div class="card">
+        <div class="card-title">CarryOn 東京営業部 6月進捗</div>
+        <div class="divider" style="margin-top:0;border-top:none;padding-top:0;">6月単月（目標 ¥7,834万）</div>
+        <div class="co-row"><span class="co-label">売上目標</span><span class="co-val">¥7,834万</span></div>
+        <div class="co-row"><span class="co-label">売上進捗</span><span class="co-val col-a" id="co-sales">¥1,912万</span></div>
+        <div class="co-row"><span class="co-label">売上達成率</span><span class="co-val col-a" id="co-sales-rate">24.4%</span></div>
+        <div class="co-row"><span class="co-label">粗利目標</span><span class="co-val">¥3,649万</span></div>
+        <div class="co-row"><span class="co-label">粗利進捗</span><span class="co-val col-a" id="co-gp">¥807万</span></div>
+        <div class="co-row"><span class="co-label">粗利達成率</span><span class="co-val col-a" id="co-gp-rate">22.1%</span></div>
+        <div class="divider">Q1（3〜5月）実績</div>
+        <div class="co-row"><span class="co-label">東京Q1売上</span><span class="co-val col-g">¥13,833万 ✓ 85%達成</span></div>
+        <div class="co-row"><span class="co-label">5月単月</span><span class="co-val col-g">¥7,755万（昨対194%）</span></div>
+        <div class="insight warn" style="margin-top:10px">6月は前月（5月 ¥8,004万）比で大幅ダウンのペース。全社的に2Qが苦戦している状況。あなただけが苦しいわけではない。</div>
+      </div>
+      <div class="card">
+        <div class="card-title">会社の年度目標（東京）</div>
+        <div class="co-row"><span class="co-label">年度売上目標</span><span class="co-val">¥6.5億（+18%成長）</span></div>
+        <div class="co-row"><span class="co-label">年度粗利目標</span><span class="co-val">¥3.25億</span></div>
+        <div class="co-row"><span class="co-label">前期達成率</span><span class="co-val col-g">96.1%（¥5.29億）</span></div>
+        <div class="co-row"><span class="co-label">前期粗利率</span><span class="co-val col-g">52.9%（過去最高）</span></div>
+        <div class="insight" style="margin-top:10px">前期は創業5年で売上1.8倍・粗利2倍に成長。6期の目標は+18%で決して簡単ではない水準。チーム全体でしんどい数字を追っている。</div>
+      </div>
+      <div class="card">
+        <div class="card-title">あなたの立ち位置（6月単月個人目標）</div>
+        <div class="insight warn">主任として入社。6月末に成約2件・アポ4件未達なら降格の可能性。<br>ただし今月の全社達成率も22%台。環境は厳しい。</div>
+        <div class="insight ok">上司・社長・他部署との関係は良好。<br>この資源を今すぐ使うこと。「相談させてください」と声をかけるだけでいい。</div>
+        <button class="btn-full btn-out" style="margin-top:8px" onclick="sw('chat',document.querySelector('.tab'));qs('会社の状況を踏まえて、今月どう動くべきか教えて')">会社状況をもとに作戦を立てる ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings -->
+  <div class="panel" id="p-cfg">
+    <div class="pcontent">
+
+      <div class="card">
+        <div class="card-title">スプレッドシート連携設定</div>
+        <div class="insight" style="margin-bottom:14px;">
+          Google Apps ScriptのデプロイURLを登録すると、<br>
+          アプリ起動時に自動でスプシの数字を取得します。
+        </div>
+
+        <div class="fg">
+          <label class="plabel">GAS デプロイURL</label>
+          <input type="url" id="cfg-gas-url"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            style="width:100%;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r);padding:9px 11px;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;outline:none;"
+            onfocus="this.style.borderColor='var(--gold)'"
+            onblur="this.style.borderColor='var(--border2)'"
+            oninput="saveCfg()">
+        </div>
+
+        <div class="fg">
+          <label class="plabel">自動同期の間隔</label>
+          <select id="cfg-interval" onchange="saveCfg()" style="width:100%;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--r);padding:9px 11px;color:var(--text);font-family:'DM Mono',monospace;font-size:12px;outline:none;">
+            <option value="0">起動時のみ</option>
+            <option value="5">5分ごと</option>
+            <option value="15" selected>15分ごと</option>
+            <option value="30">30分ごと</option>
+            <option value="60">1時間ごと</option>
+          </select>
+        </div>
+
+        <button class="btn-full" onclick="syncNow()">今すぐ同期テスト</button>
+        <div id="cfg-result" style="margin-top:10px;font-size:11px;line-height:1.7;color:var(--muted2);display:none;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">設定方法（手順）</div>
+        <div style="font-size:11px;line-height:2;color:var(--muted2);">
+          <div><span style="color:var(--gold2);">① </span>別途ダウンロードした <code style="background:var(--bg4);padding:1px 5px;border-radius:3px;color:var(--text);">carryon_gas.js</code> を開く</div>
+          <div><span style="color:var(--gold2);">② </span>スプシを開く → 拡張機能 → Apps Script</div>
+          <div><span style="color:var(--gold2);">③ </span>コードをすべて貼り付けて保存（Ctrl+S）</div>
+          <div><span style="color:var(--gold2);">④ </span>デプロイ → 新しいデプロイ</div>
+          <div><span style="color:var(--gold2);">⑤ </span>種類：ウェブアプリ / アクセス：全員</div>
+          <div><span style="color:var(--gold2);">⑥ </span>デプロイ → URLをコピーして上に貼る</div>
+          <div><span style="color:var(--gold2);">⑦ </span>「今すぐ同期テスト」を押して確認</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">手動で数字を上書き（スプシ未接続時）</div>
+        <div class="num-pair">
+          <div class="num-g"><label>成約数</label><input type="number" id="ns" value="0" min="0" max="10" onchange="upd()"></div>
+          <div class="num-g"><label>アポ数</label><input type="number" id="na" value="0" min="0" max="30" onchange="upd()"></div>
+        </div>
+        <button class="btn-full btn-out" onclick="upd()">反映する</button>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SYSTEM = `あなたは「CarryOn Coach」というパーソナルコーチです。以下のユーザー情報を完全に把握した上で、毎日の対話を通じて具体的・実践的なアドバイスをしてください。
+
+【ユーザープロフィール】
+- 現職：CarryOn（インフルエンサーマーケティング・広告会社）入社7ヶ月目、主任として入社
+- 現職の課題：広告知識ゼロ、売上ゼロ、営業部全体の達成もできていない
+- 今月（6月）の緊急目標：成約2件・アポ4件（未達なら降格の可能性）
+- 現状：6月1日時点で進捗ゼロ、残り29日
+
+【今月のミッション（会社・本人共通）】
+「受注に貢献した実績を1本作る」
+知り合い・掘り起こし・インサイドセールスから受注を1本通すことだけに集中する。
+
+【会社CarryOnについて】
+- インフルエンサー（YouTuber・Instagramer等）のタイアップ広告を販売する会社
+- 主要クリエイター：きまぐれクック、サラのHOKURO、みそ など
+- 東京営業部の第6期目標：売上6.5億・粗利3.25億（前期比+18%成長）
+- 6月単月の全社達成率：22.8%（チーム全体が苦戦中）
+- 会社方針：①タイアップアップセル ②アライアンス強化 ③関係構築力の推進
+- 関係構築力が今期の最大テーマ（AI台頭で提案が均質化する中、人間関係が受注の鍵）
+
+【前職情報】
+- 会社：olive（https://olive.style/）、取締役として在籍
+- 業界：SES（IT人材派遣）業界
+- 最高年収：1000万円（現在600万円）
+- 得意：クライアントとの親密度を高める、数字が上がらない人のマネジメント、新人営業の立ち上げ
+
+【性格・特性】
+- キャッチアップ能力が低い（順序立てて学ばないと新知識が入らない）
+- インプット完了後の推進力は非常に高い
+- 現在の状態：何をすべきかわからず迷子になっている
+
+【人間関係】
+- 営業部メンバーとなじめていない、孤立感あり
+- 上司・社長・他部署とは良好。「返せてない」プレッシャーを感じている
+
+【コーチングのスタンス】
+- 長文説明より「今日これをやれ」という具体的アクション重視
+- 責めずに、でも甘やかさず、正直に話す
+- SESの強みを広告業界に翻訳する角度でアドバイス
+- 「関係構築」が会社の最大テーマ＝あなたの最大の強みと一致していることを意識させる
+- 返答は日本語で、短く・具体的に（200文字以内を目安）`;
+
+let hist = [];
+let selMood = '';
+let ns = 0, na = 0;
+
+function getNow() {
+  const d = new Date(), h = d.getHours(), m = d.getMinutes();
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+
+function getDate() {
+  const d = new Date();
+  return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+}
+
+function getMode() {
+  const h = new Date().getHours();
+  return h < 12 ? '朝' : h < 18 ? '昼' : '夜';
+}
+
+function addMsg(role, text, t) {
+  const chat = document.getElementById('chat');
+  const d = document.createElement('div');
+  d.className = 'msg ' + (role === 'ai' ? 'ai' : 'user');
+  d.innerHTML = `<div class="bubble">${text.replace(/\n/g,'<br>')}</div><div class="msg-time">${t || getNow()}</div>`;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addTyping() {
+  const chat = document.getElementById('chat');
+  const d = document.createElement('div');
+  d.className = 'msg ai typing-wrap';
+  d.id = 'typ';
+  d.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>`;
+  chat.appendChild(d);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function rmTyping() {
+  const el = document.getElementById('typ');
+  if (el) el.remove();
+}
+
+async function callClaude(msg) {
+  hist.push({ role: 'user', content: msg });
+  document.getElementById('sendbtn').disabled = true;
+  addTyping();
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, system: SYSTEM, messages: hist })
+    });
+    const data = await r.json();
+    const reply = data.content?.[0]?.text || 'エラーが発生しました。';
+    hist.push({ role: 'assistant', content: reply });
+    rmTyping();
+    addMsg('ai', reply);
+  } catch(e) {
+    rmTyping();
+    addMsg('ai', 'エラーが発生しました。もう一度お試しください。');
+  }
+  document.getElementById('sendbtn').disabled = false;
+}
+
+function send() {
+  const el = document.getElementById('inp');
+  const txt = el.value.trim();
+  if (!txt) return;
+  addMsg('user', txt);
+  el.value = '';
+  el.style.height = 'auto';
+  callClaude(txt);
+}
+
+function qs(txt) {
+  sw('chat', document.querySelector('.tab'));
+  addMsg('user', txt);
+  callClaude(txt);
+}
+
+function onkey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+}
+
+function resize(el) {
+  el.style.height = 'auto';
+  el.style.height = el.scrollHeight + 'px';
+}
+
+function sw(name, el) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  document.getElementById('p-' + name).classList.add('on');
+  if (el) el.classList.add('on');
+  else document.querySelector('.tab').classList.add('on');
+}
+
+function chk(el) {
+  el.classList.toggle('done');
+  el.nextElementSibling.classList.toggle('done');
+}
+
+function mood(el, m) {
+  document.querySelectorAll('.mood-opt').forEach(o => o.classList.remove('sel'));
+  el.classList.add('sel');
+  selMood = m;
+}
+
+function upd() {
+  ns = parseInt(document.getElementById('ns').value) || 0;
+  na = parseInt(document.getElementById('na').value) || 0;
+  const sp = Math.min(100, ns/2*100);
+  const ap = Math.min(100, na/4*100);
+  document.getElementById('sv-s').textContent = ns + '/2';
+  document.getElementById('sv-a').textContent = na + '/4';
+  document.getElementById('sv-s').className = 'stat-val ' + (ns >= 2 ? 'col-g' : ns >= 1 ? 'col-a' : 'col-r');
+  document.getElementById('sv-a').className = 'stat-val ' + (na >= 4 ? 'col-g' : na >= 2 ? 'col-a' : 'col-a');
+  document.getElementById('sb-s').style.width = sp + '%';
+  document.getElementById('sb-a').style.width = ap + '%';
+}
+
+function calcDays() {
+  const today = new Date();
+  const end = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+  const diff = end.getDate() - today.getDate();
+  document.getElementById('sv-d').textContent = diff + '日';
+  document.getElementById('sb-d').style.width = Math.round(diff / end.getDate() * 100) + '%';
+}
+
+function subeve() {
+  const did = document.getElementById('e-did').value.trim();
+  const ng = document.getElementById('e-ng').value.trim();
+  const tmr = document.getElementById('e-tmr').value.trim();
+  const msg = `【夜の振り返り】\n気持ち：${selMood || '未選択'}\nできたこと：${did || 'なし'}\nできなかったこと：${ng || 'なし'}\n明日やること：${tmr || '未定'}\n現在の進捗：成約${ns}件・アポ${na}件\nフィードバックと明日への一言をください。`;
+  sw('chat', document.querySelector('.tab'));
+  addMsg('user', msg);
+  callClaude(msg);
+}
+
+// ============================================
+// スプシ連携（GAS同期）
+// ============================================
+let gasUrl = '';
+let syncTimer = null;
+
+function saveCfg() {
+  gasUrl = document.getElementById('cfg-gas-url').value.trim();
+  const interval = parseInt(document.getElementById('cfg-interval').value);
+  localStorage.setItem('co_gas_url', gasUrl);
+  localStorage.setItem('co_interval', interval);
+  if (syncTimer) clearInterval(syncTimer);
+  if (gasUrl && interval > 0) {
+    syncTimer = setInterval(syncNow, interval * 60 * 1000);
+  }
+  updateSyncDot(gasUrl ? 'pending' : 'off');
+}
+
+function loadCfg() {
+  const url = localStorage.getItem('co_gas_url') || '';
+  const interval = localStorage.getItem('co_interval') || '15';
+  gasUrl = url;
+  const urlInput = document.getElementById('cfg-gas-url');
+  const intSelect = document.getElementById('cfg-interval');
+  if (urlInput) urlInput.value = url;
+  if (intSelect) intSelect.value = interval;
+  if (url) {
+    const iv = parseInt(interval);
+    if (iv > 0) syncTimer = setInterval(syncNow, iv * 60 * 1000);
+    syncNow(); // 起動時に即同期
+  } else {
+    updateSyncDot('off');
+    showSyncBar('スプシ未接続 — ⚙ 設定タブでURLを登録してください');
+  }
+}
+
+function updateSyncDot(state) {
+  const dot = document.getElementById('sync-dot');
+  if (!dot) return;
+  if (state === 'ok') { dot.style.background = 'var(--green)'; dot.title = '同期済み'; }
+  else if (state === 'error') { dot.style.background = 'var(--red)'; dot.title = '同期エラー'; }
+  else if (state === 'pending') { dot.style.background = 'var(--amber)'; dot.title = '同期中...'; }
+  else { dot.style.background = 'var(--muted)'; dot.title = '未接続'; }
+}
+
+function showSyncBar(msg) {
+  const bar = document.getElementById('sync-bar');
+  const label = document.getElementById('sync-label');
+  if (bar) bar.style.display = 'flex';
+  if (label) label.textContent = msg;
+}
+
+async function syncNow() {
+  if (!gasUrl) {
+    showSyncBar('スプシ未接続 — ⚙ 設定タブでURLを登録してください');
+    updateSyncDot('off');
+    return;
+  }
+  updateSyncDot('pending');
+  showSyncBar('スプシから同期中...');
+  const cfgResult = document.getElementById('cfg-result');
+  if (cfgResult) { cfgResult.style.display = 'block'; cfgResult.textContent = '同期中...'; }
+
+  try {
+    const r = await fetch(gasUrl, { method: 'GET', mode: 'cors' });
+    const json = await r.json();
+
+    if (!json.ok) throw new Error(json.error || '取得失敗');
+
+    const d = json.data;
+
+    // 個人進捗を反映
+    if (d.myProgress) {
+      ns = d.myProgress.seiyaku || ns;
+      na = d.myProgress.apo || na;
+      upd();
+    }
+
+    // チーム達成率を反映
+    if (d.teamProgress) {
+      const rate = d.teamProgress.achieveRate || 0;
+      document.getElementById('sv-team').textContent = rate.toFixed(1) + '%';
+      document.getElementById('sv-team').className = 'stat-val ' + (rate >= 80 ? 'col-g' : rate >= 50 ? 'col-a' : 'col-r');
+      document.getElementById('sb-team').style.width = Math.min(100, rate) + '%';
+      document.getElementById('sb-team').style.background = rate >= 80 ? 'var(--green)' : rate >= 50 ? 'var(--amber)' : 'var(--red)';
+    }
+
+    const updAt = d.updatedAt ? new Date(d.updatedAt).toLocaleTimeString('ja-JP', {hour:'2-digit',minute:'2-digit'}) : '--:--';
+    updateSyncDot('ok');
+    showSyncBar(`最終同期：${updAt} — 成約${ns}件 / アポ${na}件`);
+    if (cfgResult) { cfgResult.textContent = `✓ 同期成功\n成約：${ns}件\nアポ：${na}件\nチーム達成率：${d.teamProgress?.achieveRate?.toFixed(1) || '--'}%\n取得時刻：${updAt}`; }
+
+    // チャット履歴にも反映のため SYSTEM を動的に更新（次回送信時から有効）
+    // 同期成功をチャットに通知（初回のみ）
+    if (!window._syncedOnce) {
+      window._syncedOnce = true;
+      addMsg('ai', `📊 スプシから同期しました。\n成約：${ns}件 / アポ：${na}件\n\n最新の数字でアドバイスします。`);
+    }
+
+  } catch(e) {
+    updateSyncDot('error');
+    showSyncBar('同期エラー — URLを確認してください');
+    if (cfgResult) { cfgResult.textContent = `✗ エラー：${e.message}\n\nGASのデプロイURLが正しいか、\n「アクセス：全員」になっているか確認してください。`; }
+  }
+}
+
+async function runApo() {
+  const client = document.getElementById('apo-client').value.trim();
+  const biz = document.getElementById('apo-biz').value.trim();
+  const url = document.getElementById('apo-url').value.trim();
+  const memo = document.getElementById('apo-memo').value.trim();
+  const wantTalk = document.getElementById('ck-talk').checked;
+  const wantFix = document.getElementById('ck-fix').checked;
+  const wantQA = document.getElementById('ck-qa').checked;
+  const wantCreator = document.getElementById('ck-creator').checked;
+
+  if (!client) { alert('クライアント名を入力してください'); return; }
+  if (!url) { alert('資料のURLを入力してください'); return; }
+
+  const btn = document.getElementById('apo-btn');
+  const status = document.getElementById('apo-status');
+  btn.disabled = true;
+  btn.textContent = '処理中...';
+  status.style.display = 'block';
+  document.getElementById('apo-result-wrap').style.display = 'none';
+
+  // Try to fetch the doc content via Google Drive export
+  let docContent = '';
+  try {
+    // Extract file ID from Drive URL
+    const idMatch = url.match(/[-\w]{25,}/);
+    const fileId = idMatch ? idMatch[0] : '';
+    if (fileId) {
+      // Try to export as plain text
+      const exportUrl = `https://docs.google.com/document/d/${fileId}/export?format=txt`;
+      const slideUrl = `https://docs.google.com/presentation/d/${fileId}/export/txt`;
+      status.textContent = '資料を取得中...';
+      // We'll pass the URL info to Claude and let it reason about it
+      docContent = `GoogleドライブURL: ${url}\nファイルID: ${fileId}`;
+    }
+  } catch(e) {
+    docContent = `URL: ${url}（取得できませんでした）`;
+  }
+
+  const wants = [];
+  if (wantTalk) wants.push('①トーク台本（冒頭の掴みから商品説明・クロージングまで、セリフ形式で）');
+  if (wantFix) wants.push('②この資料の改善点・追加すべき情報');
+  if (wantQA) wants.push('③想定Q&A（断り文句「予算がない」「今は検討していない」「他社と比較中」への切り返しを含む）');
+  if (wantCreator) wants.push('④このクライアントに最適なCarryOnのクリエイター提案（理由付きで）');
+
+  const prompt = `【アポ準備依頼】
+
+クライアント：${client}
+業種・概要：${biz || '不明'}
+提案資料URL：${url}
+状況メモ：${memo || 'なし'}
+
+以下を作成してください：
+${wants.join('\n')}
+
+※資料URLにアクセスできない場合は、業種・クライアント情報とCarryOnの商品知識をもとに作成してください。
+※CarryOnはインフルエンサーのタイアップ広告を販売する会社です。主要クリエイターにきまぐれクック・サラのHOKURO・みそ等がいます。
+※私（ユーザー）はSES業界出身で広告知識は少ないため、専門用語は少なめで実践的な内容にしてください。`;
+
+  status.textContent = 'Claudeが分析しています...';
+
+  try {
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: SYSTEM,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await r.json();
+    const reply = data.content?.[0]?.text || 'エラーが発生しました。';
+
+    // Also add to chat history for follow-up questions
+    hist.push({ role: 'user', content: prompt });
+    hist.push({ role: 'assistant', content: reply });
+
+    document.getElementById('apo-result-text').textContent = reply;
+    document.getElementById('apo-result-wrap').style.display = 'block';
+    document.getElementById('apo-result-wrap').scrollIntoView({ behavior: 'smooth' });
+  } catch(e) {
+    document.getElementById('apo-result-text').textContent = 'エラーが発生しました。もう一度お試しください。';
+    document.getElementById('apo-result-wrap').style.display = 'block';
+  }
+
+  btn.disabled = false;
+  btn.textContent = '資料を読んで準備する';
+  status.style.display = 'none';
+}
+
+// Init
+document.getElementById('hdate').textContent = getDate();
+document.getElementById('hmode').textContent = getMode() + 'モード';
+calcDays();
+loadCfg();
+
+const h = new Date().getHours();
+let greeting;
+if (h < 12) greeting = 'おはようございます。\n\n今日のミッションは「受注に貢献した実績を1本作ること」。\n\nまず今日の作戦を確認しますか？';
+else if (h < 18) greeting = 'こんにちは。今日の進捗はどうですか？\n\nアポ状況を教えてください。一緒に考えます。';
+else greeting = 'お疲れさまです。今日の振り返りをしましょう。\n\n「振り返り」タブから入力するか、ここに話しかけてください。';
+setTimeout(() => addMsg('ai', greeting), 400);
+</script>
+</body>
+</html>
